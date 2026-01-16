@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vault Control Global</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #222; color: white; }
+        h2 { margin-top: 20px; }
+        .btn { 
+            display: block; width: 80%; margin: 15px auto; padding: 15px; 
+            font-size: 18px; border: none; border-radius: 8px; cursor: pointer; color: white;
+        }
+        .btn-green { background-color: #28a745; }
+        .btn-red { background-color: #dc3545; }
+        .btn-blue { background-color: #007bff; }
+        .btn-gray { background-color: #6c757d; }
+        #status { font-weight: bold; color: #ffeb3b; margin-bottom: 20px; }
+        input { padding: 10px; width: 70%; border-radius: 5px; border: none; }
+    </style>
+</head>
+<body>
+
+    <h2>🌍 Global Vault Control</h2>
+    <p id="status">Connecting...</p>
+
+    <button class="btn btn-green" onclick="sendMsg('command/lock', 'UNLOCK')">🔓 UNLOCK</button>
+    <button class="btn btn-red" onclick="sendMsg('command/lock', 'LOCK')">🔒 LOCK</button>
+
+    <hr style="width:50%; opacity:0.3">
+
+    <button class="btn btn-blue" onclick="sendMsg('command/mode', '2')">💊 Medicine Mode</button>
+    <button class="btn btn-blue" onclick="sendMsg('command/mode', '0')">📐 Tilt Mode</button>
+
+    <hr style="width:50%; opacity:0.3">
+
+    <button class="btn btn-gray" onclick="sendMsg('command/medicine', 'TAKEN')">✅ Meds Taken</button>
+
+    <br>
+    <input type="text" id="customMsg" placeholder="Set Front Label...">
+    <button class="btn btn-gray" style="width: 30%; display: inline-block;" onclick="sendLabel()">Send</button>
+
+    <script>
+        // ⚠️ SETTINGS: MUST MATCH YOUR ESP32 CODE
+        const broker = "broker.hivemq.com";
+        const port = 8000; // WebSockets Port (NOT 1883)
+        const baseTopic = "esp32/mpu6050"; // CHANGE THIS if you changed it in ESP32
+
+        // Create a unique Client ID
+        const clientID = "web_" + parseInt(Math.random() * 100000);
+        const client = new Paho.MQTT.Client(broker, port, clientID);
+
+        // Connect logic
+        client.connect({
+            onSuccess: onConnect,
+            onFailure: onFailure
+        });
+
+        function onConnect() {
+            document.getElementById("status").innerText = "🟢 Connected Globally!";
+            console.log("Connected to HiveMQ");
+        }
+
+        function onFailure(e) {
+            document.getElementById("status").innerText = "🔴 Connection Failed";
+            console.log(e);
+        }
+
+        // Function to publish messages
+        function sendMsg(subtopic, payload) {
+            if (!client.isConnected()) { alert("Not connected!"); return; }
+            
+            let topic = baseTopic + "/" + subtopic;
+            let message = new Paho.MQTT.Message(payload);
+            message.destinationName = topic;
+            client.send(message);
+        }
+
+        function sendLabel() {
+            let txt = document.getElementById("customMsg").value;
+            sendMsg('conf/front', txt);
+            alert("Label Sent!");
+        }
+    </script>
+
+</body>
+</html>
